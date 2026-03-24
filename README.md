@@ -1,0 +1,58 @@
+# Unsloth QLoRA Trainer
+
+This repository includes `train_unsloth_lora.py`, a CLI trainer for supervised fine-tuning on instruction datasets with Unsloth + LoRA.
+
+## Dataset Schema
+
+Training data must be JSONL with one object per line:
+
+```json
+{"instruction":"...", "input":"...", "output":"..."}
+```
+
+Required keys per row:
+- `instruction`
+- `input`
+- `output`
+
+Default training file:
+- `data/dataset/sft_train.jsonl`
+
+## Run Training
+
+Default command:
+
+```bash
+python train_unsloth_lora.py
+```
+
+Useful overrides:
+
+```bash
+python train_unsloth_lora.py \
+  --train-file data/dataset/sft_train.jsonl \
+  --output-dir outputs/unsloth_lora \
+  --model-name unsloth/Qwen2.5-1.5B-Instruct \
+  --max-steps 60
+```
+
+## Smoke Test Command
+
+Use a tiny run to verify wiring:
+
+```bash
+python train_unsloth_lora.py --train-file biomed_sft_sample.jsonl --output-dir outputs/smoke --max-steps 5 --per-device-train-batch-size 1 --gradient-accumulation-steps 1
+```
+
+## Output Artifacts
+
+After successful training, `--output-dir` contains:
+- LoRA adapter files (from `model.save_pretrained(...)`)
+- tokenizer files (from `tokenizer.save_pretrained(...)`)
+- `run_config.json` with CLI/runtime metadata
+
+## Environment Notes
+
+- Target runtime is Linux + CUDA for full training.
+- `bitsandbytes` is included for 4-bit quantization paths.
+- On Windows or CPU-only environments, full smoke training may fail; use `python train_unsloth_lora.py --help` and unit tests for local validation.
