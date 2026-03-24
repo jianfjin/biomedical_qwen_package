@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 
@@ -171,3 +172,40 @@ def create_trainer(args, model, tokenizer, dataset_texts):
         packing=False,
         args=training_args,
     )
+
+
+def save_artifacts(args, model, tokenizer, extra_metadata: dict | None = None) -> None:
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    if model is not None and hasattr(model, "save_pretrained"):
+        model.save_pretrained(str(output_dir))
+    if tokenizer is not None and hasattr(tokenizer, "save_pretrained"):
+        tokenizer.save_pretrained(str(output_dir))
+
+    metadata = {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()}
+    if extra_metadata:
+        metadata.update(extra_metadata)
+    (output_dir / "run_config.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+
+
+def main(argv=None) -> int:
+    try:
+        args = parse_args(argv)
+        rows = load_jsonl_rows(args.train_file)
+        dataset_texts = build_training_text(rows)
+        model, tokenizer = build_model_and_tokenizer(args)
+        trainer = create_trainer(args, model, tokenizer, dataset_texts)
+        trainer.train()
+        save_artifacts(args, model, tokenizer, extra_metadata={"train_rows": len(rows)})
+        return 0
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+    except Exception as exc:  # pragma: no cover - runtime path for external libs/hardware
+        print(f"Training failed: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,11 +1,13 @@
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from train_unsloth_lora import (
     build_training_text,
     format_example,
     load_jsonl_rows,
     parse_args,
+    save_artifacts,
     validate_row,
 )
 
@@ -55,3 +57,18 @@ class TestTrainScriptData(unittest.TestCase):
         out = build_training_text(rows)
         self.assertIsInstance(out, list)
         self.assertIsInstance(out[0], str)
+
+    def test_save_artifacts_creates_output_and_run_config(self):
+        out_dir = Path("tests/_tmp/artifacts_case")
+        if out_dir.exists():
+            for child in out_dir.glob("**/*"):
+                if child.is_file():
+                    child.unlink()
+            for child in sorted(out_dir.glob("**/*"), reverse=True):
+                if child.is_dir():
+                    child.rmdir()
+            out_dir.rmdir()
+        args = SimpleNamespace(output_dir=out_dir, model_name="m", lora_r=16)
+        save_artifacts(args=args, model=None, tokenizer=None)
+        self.assertTrue(out_dir.exists())
+        self.assertTrue((out_dir / "run_config.json").exists())
