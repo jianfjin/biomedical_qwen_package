@@ -1,0 +1,18 @@
+[project]
+name = "biomedical-qwen-package"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "accelerate",
+    "bitsandbytes",
+    "datasets",
+    "duckdb",
+    "peft",
+    "scikit-learn",
+    "torch",
+    "transformers",
+    "trl",
+    "unsloth",
+]
