@@ -1,6 +1,7 @@
 import unittest
+from pathlib import Path
 
-from train_unsloth_lora import format_example, validate_row
+from train_unsloth_lora import format_example, load_jsonl_rows, parse_args, validate_row
 
 
 class TestTrainScriptData(unittest.TestCase):
@@ -15,3 +16,30 @@ class TestTrainScriptData(unittest.TestCase):
         self.assertIn("### Instruction:", text)
         self.assertIn("### Input:", text)
         self.assertIn("### Response:", text)
+
+    def test_parse_args_defaults(self):
+        args = parse_args([])
+        self.assertTrue(str(args.train_file).replace("\\", "/").endswith("data/dataset/sft_train.jsonl"))
+        self.assertEqual(args.model_name, "unsloth/Qwen2.5-1.5B-Instruct")
+        self.assertTrue(args.load_in_4bit)
+        self.assertEqual(args.lora_r, 16)
+
+    def test_load_jsonl_rows_loads_rows(self):
+        tmp_dir = Path("tests/_tmp")
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        path = tmp_dir / "rows.jsonl"
+        path.write_text('{"instruction":"i","input":"x","output":"y"}\n', encoding="utf-8")
+        rows = load_jsonl_rows(path)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["instruction"], "i")
+        path.unlink(missing_ok=True)
+
+    def test_load_jsonl_rows_reports_line_number_on_bad_json(self):
+        tmp_dir = Path("tests/_tmp")
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        path = tmp_dir / "bad.jsonl"
+        path.write_text('{"instruction":"i","input":"x","output":"y"}\n{"bad"\n', encoding="utf-8")
+        with self.assertRaises(ValueError) as ctx:
+            load_jsonl_rows(path)
+        self.assertIn("line 2", str(ctx.exception).lower())
+        path.unlink(missing_ok=True)
