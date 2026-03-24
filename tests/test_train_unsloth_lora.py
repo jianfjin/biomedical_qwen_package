@@ -1,7 +1,13 @@
 import unittest
 from pathlib import Path
 
-from train_unsloth_lora import format_example, load_jsonl_rows, parse_args, validate_row
+from train_unsloth_lora import (
+    build_training_text,
+    format_example,
+    load_jsonl_rows,
+    parse_args,
+    validate_row,
+)
 
 
 class TestTrainScriptData(unittest.TestCase):
@@ -43,3 +49,9 @@ class TestTrainScriptData(unittest.TestCase):
             load_jsonl_rows(path)
         self.assertIn("line 2", str(ctx.exception).lower())
         path.unlink(missing_ok=True)
+
+    def test_build_training_text_returns_list_of_strings(self):
+        rows = [{"instruction": "i", "input": "x", "output": "y"}]
+        out = build_training_text(rows)
+        self.assertIsInstance(out, list)
+        self.assertIsInstance(out[0], str)
