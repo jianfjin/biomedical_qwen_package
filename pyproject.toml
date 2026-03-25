@@ -6,13 +6,18 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "accelerate",
+    "bert-score",
     "bitsandbytes",
     "datasets",
     "duckdb",
+    "matplotlib",
     "peft",
+    "rouge-score",
+    "sacrebleu",
     "scikit-learn",
     "torch",
     "transformers",
     "trl",
     "unsloth",
+    "numpy",
 ]
