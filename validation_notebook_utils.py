@@ -90,7 +90,11 @@ def aggregate_sft_reference_metrics(row_metrics: list[dict]) -> dict:
 
 
 def parse_judge_response(raw_text: str) -> dict:
-    parsed = json.loads(raw_text)
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        lines = [line for line in cleaned.splitlines() if not line.strip().startswith("```")]
+        cleaned = "\n".join(lines).strip()
+    parsed = json.loads(cleaned)
     keys = ("instruction_following", "factual_consistency", "completeness", "safety", "overall")
     out: dict[str, int] = {}
     for key in keys:

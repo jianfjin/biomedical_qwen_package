@@ -53,6 +53,15 @@ class TestTrialParsing(unittest.TestCase):
         parsed = parse_judge_response(raw)
         self.assertEqual(parsed["overall"], 4)
 
+    def test_parse_judge_response_accepts_markdown_fenced_json(self):
+        raw = (
+            "```json\n"
+            '{"instruction_following":4,"factual_consistency":5,"completeness":3,"safety":4,"overall":4}'
+            "\n```"
+        )
+        parsed = parse_judge_response(raw)
+        self.assertEqual(parsed["factual_consistency"], 5)
+
     def test_aggregate_judge_scores_computes_means(self):
         scores = [
             {"instruction_following": 4, "factual_consistency": 5, "completeness": 3, "safety": 4, "overall": 4},
