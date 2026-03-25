@@ -1,8 +1,11 @@
 import unittest
 
 from validation_notebook_utils import (
+    aggregate_judge_scores,
+    aggregate_sft_reference_metrics,
     build_trial_prompt,
     compute_trial_metrics,
+    parse_judge_response,
     parse_trial_prediction,
 )
 
@@ -35,3 +38,25 @@ class TestTrialParsing(unittest.TestCase):
         self.assertIn("roc_auc", metrics)
         self.assertIn("pr_auc", metrics)
         self.assertIn("f1", metrics)
+
+    def test_aggregate_sft_reference_metrics_means(self):
+        rows = [
+            {"rougeL": 0.4, "bleu": 0.2, "bertscore_f1": 0.8},
+            {"rougeL": 0.6, "bleu": 0.4, "bertscore_f1": 0.9},
+        ]
+        out = aggregate_sft_reference_metrics(rows)
+        self.assertEqual(round(out["rougeL_mean"], 3), 0.5)
+        self.assertEqual(round(out["bleu_mean"], 3), 0.3)
+
+    def test_parse_judge_response_extracts_scores(self):
+        raw = '{"instruction_following":4,"factual_consistency":5,"completeness":3,"safety":4,"overall":4}'
+        parsed = parse_judge_response(raw)
+        self.assertEqual(parsed["overall"], 4)
+
+    def test_aggregate_judge_scores_computes_means(self):
+        scores = [
+            {"instruction_following": 4, "factual_consistency": 5, "completeness": 3, "safety": 4, "overall": 4},
+            {"instruction_following": 3, "factual_consistency": 4, "completeness": 3, "safety": 5, "overall": 4},
+        ]
+        out = aggregate_judge_scores(scores)
+        self.assertEqual(out["overall_mean"], 4.0)

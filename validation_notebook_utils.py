@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from statistics import mean, pstdev
 
 from sklearn.metrics import (
     accuracy_score,
@@ -66,3 +67,49 @@ def compute_trial_metrics(y_true, y_pred, y_score) -> dict:
         }
     )
     return metrics
+
+
+def aggregate_sft_reference_metrics(row_metrics: list[dict]) -> dict:
+    if not row_metrics:
+        return {"n": 0}
+
+    def avg(key: str) -> float:
+        values = [float(r.get(key, 0.0)) for r in row_metrics]
+        return float(mean(values))
+
+    return {
+        "n": len(row_metrics),
+        "rouge1_mean": avg("rouge1"),
+        "rouge2_mean": avg("rouge2"),
+        "rougeL_mean": avg("rougeL"),
+        "bleu_mean": avg("bleu"),
+        "bertscore_precision_mean": avg("bertscore_precision"),
+        "bertscore_recall_mean": avg("bertscore_recall"),
+        "bertscore_f1_mean": avg("bertscore_f1"),
+    }
+
+
+def parse_judge_response(raw_text: str) -> dict:
+    parsed = json.loads(raw_text)
+    keys = ("instruction_following", "factual_consistency", "completeness", "safety", "overall")
+    out: dict[str, int] = {}
+    for key in keys:
+        value = int(parsed[key])
+        if value < 1 or value > 5:
+            raise ValueError(f"{key} must be in [1, 5]")
+        out[key] = value
+    out["raw_judge_response"] = raw_text
+    return out
+
+
+def aggregate_judge_scores(rows: list[dict]) -> dict:
+    if not rows:
+        return {"n": 0}
+
+    keys = ("instruction_following", "factual_consistency", "completeness", "safety", "overall")
+    result = {"n": len(rows)}
+    for key in keys:
+        values = [float(row[key]) for row in rows]
+        result[f"{key}_mean"] = float(mean(values))
+        result[f"{key}_std"] = float(pstdev(values)) if len(values) > 1 else 0.0
+    return result
