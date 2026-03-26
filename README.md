@@ -63,6 +63,36 @@ After successful training, `--output-dir` contains:
 - `bitsandbytes` is included for 4-bit quantization paths.
 - On Windows or CPU-only environments, full smoke training may fail; use `python train_unsloth_lora.py --help` and unit tests for local validation.
 
+## CTIS Data Split Pipeline
+
+Use the CTIS leakage-safe splitter to prepare train/valid/test files from `data/source/CTIS_trials.csv`:
+
+```bash
+python pipelines/data_processing/ctis_leakage_safe_splits.py \
+  --input-csv data/source/CTIS_trials.csv \
+  --out-dir data/dataset/euclinicaltrials \
+  --split-mode time \
+  --valid-ratio 0.1 \
+  --test-ratio 0.1
+```
+
+By default, the command fails if output files already exist. To replace existing files, add:
+
+```bash
+--overwrite
+```
+
+Generated files:
+- `sft_train.jsonl`
+- `sft_valid.jsonl`
+- `trial_success_train.csv`
+- `trial_success_valid.csv`
+- `trial_success_test.csv`
+- `split_manifest.json`
+- `split_ids/train_trial_ids.txt`
+- `split_ids/valid_trial_ids.txt`
+- `split_ids/test_trial_ids.txt`
+
 ## FastAPI Chat Server
 
 The repo includes a FastAPI service for chatting with the trained model artifacts.
