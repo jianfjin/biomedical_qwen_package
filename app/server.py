@@ -4,6 +4,7 @@ import atexit
 import threading
 import time
 import uuid
+from contextlib import asynccontextmanager
 from dataclasses import replace
 from typing import Any, Iterator
 
@@ -84,7 +85,29 @@ def create_app(
                 load_mode=resolved_config.model_load_mode,
             )
 
-    app = FastAPI(title="Biomedical Qwen Chat API")
+    @asynccontextmanager
+    async def lifespan(app_instance: FastAPI):
+        if not test_mode:
+            try:
+                app_instance.state.runtime.load()
+                app_instance.state.model_loaded = True
+                app_instance.state.runtime_model_name = getattr(
+                    app_instance.state.runtime,
+                    "loaded_model_id",
+                    "unknown-model",
+                )
+            except Exception as exc:  # pragma: no cover - hardware/runtime specific
+                app_instance.state.model_loaded = False
+                app_instance.state.model_load_error = str(exc)
+        try:
+            yield
+        finally:
+            try:
+                app_instance.state.store.close()
+            except Exception:
+                pass
+
+    app = FastAPI(title="Biomedical Qwen Chat API", lifespan=lifespan)
     app.state.config = resolved_config
     app.state.store = store
     app.state.runtime = active_runtime
@@ -92,25 +115,6 @@ def create_app(
     app.state.model_load_error = None
     app.state.runtime_model_name = getattr(active_runtime, "loaded_model_id", "unloaded")
     app.state.generation_gate = threading.Semaphore(max(1, resolved_config.max_concurrent_generations))
-
-    @app.on_event("startup")
-    def on_startup() -> None:
-        if test_mode:
-            return
-        try:
-            app.state.runtime.load()
-            app.state.model_loaded = True
-            app.state.runtime_model_name = getattr(app.state.runtime, "loaded_model_id", "unknown-model")
-        except Exception as exc:  # pragma: no cover - hardware/runtime specific
-            app.state.model_loaded = False
-            app.state.model_load_error = str(exc)
-
-    @app.on_event("shutdown")
-    def on_shutdown() -> None:
-        try:
-            app.state.store.close()
-        except Exception:
-            pass
 
     @app.get("/healthz")
     def healthz() -> dict[str, Any]:
