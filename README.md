@@ -63,6 +63,43 @@ After successful training, `--output-dir` contains:
 - `bitsandbytes` is included for 4-bit quantization paths.
 - On Windows or CPU-only environments, full smoke training may fail; use `python train_unsloth_lora.py --help` and unit tests for local validation.
 
+## FastAPI Chat Server
+
+The repo includes a FastAPI service for chatting with the trained model artifacts.
+
+### Install dependencies
+
+```bash
+uv sync
+```
+
+### Run the server
+
+```bash
+uv run uvicorn app.server:app --host 127.0.0.1 --port 8000
+```
+
+Default model loading:
+- load mode: `auto`
+- adapter path: `outputs/smoke`
+- merged path fallback target: `outputs/merged/smoke`
+
+### `/chat` streaming example
+
+```bash
+curl -N -X POST "http://127.0.0.1:8000/chat" \
+  -H "Content-Type: application/json" \
+  -d "{\"message\":\"Summarize trial endpoint selection in phase 2 oncology study.\"}"
+```
+
+### `/v1/chat/completions` streaming example
+
+```bash
+curl -N -X POST "http://127.0.0.1:8000/v1/chat/completions" \
+  -H "Content-Type: application/json" \
+  -d "{\"model\":\"biomed-local\",\"stream\":true,\"messages\":[{\"role\":\"user\",\"content\":\"Explain intent-to-treat analysis.\"}]}"
+```
+
 ## Validation Notebook
 
 Use `biomedical_model_validation.ipynb` to evaluate a trained adapter on both:

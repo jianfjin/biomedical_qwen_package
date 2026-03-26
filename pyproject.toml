@@ -10,7 +10,10 @@ dependencies = [
     "bitsandbytes",
     "datasets",
     "duckdb",
+    "fastapi",
+    "httpx",
     "matplotlib",
+    "numpy",
     "peft",
     "rouge-score",
     "sacrebleu",
@@ -19,5 +22,5 @@ dependencies = [
     "transformers",
     "trl",
     "unsloth",
-    "numpy",
+    "uvicorn",
 ]

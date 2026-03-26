@@ -1,0 +1,2 @@
+"""FastAPI chat service package."""
+
