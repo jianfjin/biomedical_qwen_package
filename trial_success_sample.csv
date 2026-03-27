@@ -1,0 +1,4 @@
+trial_id,label,phase,disease,intervention,summary
+NCT00000001,1,II,metastatic melanoma,dabrafenib + trametinib,Open-label multicenter study in previously treated patients
+NCT00000002,0,II,pancreatic cancer,experimental compound X,Single-arm study with limited enrollment and unclear endpoint definition
+NCT00000003,1,III,non-small cell lung cancer,pembrolizumab,Randomized controlled trial comparing pembrolizumab versus chemotherapy

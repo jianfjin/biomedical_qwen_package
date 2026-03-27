@@ -5,6 +5,32 @@ from threading import Thread
 from typing import Any, Iterator
 
 
+def is_hf_model_dir(path: str) -> bool:
+    """Return True when path looks like a Hugging Face model directory."""
+    directory = Path(path)
+    if not directory.exists() or not directory.is_dir():
+        return False
+
+    has_config = (directory / "config.json").exists()
+    has_weights = any(
+        candidate.exists()
+        for candidate in (
+            directory / "model.safetensors",
+            directory / "pytorch_model.bin",
+            directory / "model.safetensors.index.json",
+            directory / "pytorch_model.bin.index.json",
+        )
+    )
+    return has_config and has_weights
+
+
+def has_gguf_files(path: str) -> bool:
+    directory = Path(path)
+    if not directory.exists() or not directory.is_dir():
+        return False
+    return any(directory.glob("*.gguf"))
+
+
 def resolve_load_mode_target(
     mode: str,
     merged_exists: bool,
@@ -54,15 +80,27 @@ class ModelRuntime:
         from peft import PeftModel
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
+        merged_hf_ready = is_hf_model_dir(self.merged_model_path)
         target = resolve_load_mode_target(
             mode=self.load_mode,
-            merged_exists=Path(self.merged_model_path).exists(),
+            merged_exists=merged_hf_ready,
             merged_path=self.merged_model_path,
             base_model_name=self.base_model_name,
             adapter_path=self.adapter_path,
         )
 
         if target["kind"] == "merged":
+            if not merged_hf_ready:
+                if has_gguf_files(self.merged_model_path):
+                    raise ValueError(
+                        "Merged model path points to GGUF artifacts, which are not loadable with "
+                        "transformers AutoModelForCausalLM. Use BIOCHAT_MODEL_LOAD_MODE=base_adapter "
+                        "or set BIOCHAT_MERGED_MODEL_PATH to a merged Hugging Face model directory."
+                    )
+                raise ValueError(
+                    "Merged model path is not a valid Hugging Face model directory "
+                    f"(missing config/weights): {self.merged_model_path}"
+                )
             model = AutoModelForCausalLM.from_pretrained(
                 target["model_path"],
                 torch_dtype="auto",
@@ -148,4 +186,3 @@ class ModelRuntime:
         for text in streamer:
             yield text
         worker.join(timeout=1)
-

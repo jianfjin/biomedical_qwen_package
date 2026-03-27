@@ -6,6 +6,7 @@ from train_unsloth_lora import (
     build_training_text,
     format_example,
     load_jsonl_rows,
+    merge_and_save_model,
     parse_args,
     save_artifacts,
     validate_row,
@@ -31,6 +32,11 @@ class TestTrainScriptData(unittest.TestCase):
         self.assertEqual(args.model_name, "unsloth/Qwen2.5-1.5B-Instruct")
         self.assertTrue(args.load_in_4bit)
         self.assertEqual(args.lora_r, 16)
+        self.assertIsNone(args.merge_and_save)
+
+    def test_parse_args_supports_merge_and_save_path(self):
+        args = parse_args(["--merge-and-save", "outputs/merged_model"])
+        self.assertTrue(str(args.merge_and_save).replace("\\", "/").endswith("outputs/merged_model"))
 
     def test_load_jsonl_rows_loads_rows(self):
         tmp_dir = Path("tests/_tmp")
@@ -72,3 +78,48 @@ class TestTrainScriptData(unittest.TestCase):
         save_artifacts(args=args, model=None, tokenizer=None)
         self.assertTrue(out_dir.exists())
         self.assertTrue((out_dir / "run_config.json").exists())
+
+    def test_merge_and_save_model_saves_merged_weights_and_tokenizer(self):
+        class DummyMergedModel:
+            def __init__(self):
+                self.saved_to = None
+                self.safe_serialization = None
+
+            def save_pretrained(self, path, safe_serialization=False):
+                self.saved_to = path
+                self.safe_serialization = safe_serialization
+
+        class DummyPeftModel:
+            def __init__(self):
+                self.merge_calls = 0
+                self.merged = DummyMergedModel()
+
+            def merge_and_unload(self):
+                self.merge_calls += 1
+                return self.merged
+
+        class DummyTokenizer:
+            def __init__(self):
+                self.saved_to = None
+
+            def save_pretrained(self, path):
+                self.saved_to = path
+
+        out_dir = Path("tests/_tmp/merged_case")
+        if out_dir.exists():
+            for child in out_dir.glob("**/*"):
+                if child.is_file():
+                    child.unlink()
+            for child in sorted(out_dir.glob("**/*"), reverse=True):
+                if child.is_dir():
+                    child.rmdir()
+            out_dir.rmdir()
+
+        peft_model = DummyPeftModel()
+        tokenizer = DummyTokenizer()
+        merge_and_save_model(peft_model, tokenizer, out_dir)
+
+        self.assertEqual(peft_model.merge_calls, 1)
+        self.assertEqual(peft_model.merged.saved_to, str(out_dir))
+        self.assertTrue(peft_model.merged.safe_serialization)
+        self.assertEqual(tokenizer.saved_to, str(out_dir))

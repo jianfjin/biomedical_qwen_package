@@ -48,6 +48,14 @@ def _json_error(status_code: int, code: str, message: str) -> JSONResponse:
     )
 
 
+def _model_load_failed_response(app: FastAPI) -> JSONResponse:
+    message = "Model is not loaded."
+    detail = getattr(app.state, "model_load_error", None)
+    if detail:
+        message = f"{message} {detail}"
+    return _json_error(503, "MODEL_LOAD_FAILED", message)
+
+
 def _coerce_generation_config(payload: ChatRequest, config: AppConfig) -> dict[str, Any]:
     generation = payload.generation.model_dump()
     return {
@@ -130,7 +138,7 @@ def create_app(
         if len(payload.message) > app.state.config.max_input_chars:
             return _json_error(400, "BAD_REQUEST", "Input exceeds max_input_chars.")
         if not app.state.model_loaded:
-            return _json_error(503, "MODEL_LOAD_FAILED", "Model is not loaded.")
+            return _model_load_failed_response(app)
 
         if payload.session_id:
             if not app.state.store.session_exists(payload.session_id):
@@ -213,7 +221,7 @@ def create_app(
         if not payload.stream:
             return _json_error(400, "BAD_REQUEST", "Only stream=true is supported in this iteration.")
         if not app.state.model_loaded:
-            return _json_error(503, "MODEL_LOAD_FAILED", "Model is not loaded.")
+            return _model_load_failed_response(app)
 
         persistent_session_id: str | None = None
         if payload.session_id is not None:

@@ -9,8 +9,8 @@ class AppConfig:
     host: str = "127.0.0.1"
     port: int = 8000
     base_model_name: str = "unsloth/Qwen2.5-1.5B-Instruct"
-    adapter_path: str = "outputs/smoke"
-    merged_model_path: str = "outputs/merged/smoke"
+    adapter_path: str = "outputs/qwen_biomed_lora_euclinic"
+    merged_model_path: str = "outputs/qwen_biomed_gguf"
     model_load_mode: str = "auto"
     sqlite_path: str = "outputs/chat_sessions.db"
     max_new_tokens: int = 512
@@ -27,8 +27,8 @@ def load_config() -> AppConfig:
         host=os.getenv("BIOCHAT_HOST", "127.0.0.1"),
         port=int(os.getenv("BIOCHAT_PORT", "8000")),
         base_model_name=os.getenv("BIOCHAT_BASE_MODEL", "unsloth/Qwen2.5-1.5B-Instruct"),
-        adapter_path=os.getenv("BIOCHAT_ADAPTER_PATH", "outputs/smoke"),
-        merged_model_path=os.getenv("BIOCHAT_MERGED_MODEL_PATH", "outputs/merged/smoke"),
+        adapter_path=os.getenv("BIOCHAT_ADAPTER_PATH", "outputs/qwen_biomed_lora_euclinic"),
+        merged_model_path=os.getenv("BIOCHAT_MERGED_MODEL_PATH", "outputs/qwen_biomed_gguf"),
         model_load_mode=os.getenv("BIOCHAT_MODEL_LOAD_MODE", "auto"),
         sqlite_path=os.getenv("BIOCHAT_SQLITE_PATH", "outputs/chat_sessions.db"),
         max_new_tokens=int(os.getenv("BIOCHAT_MAX_NEW_TOKENS", "512")),

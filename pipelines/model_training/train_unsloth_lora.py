@@ -59,6 +59,12 @@ def parse_args(argv=None):
         default=Path("outputs/unsloth_lora"),
         help="Directory for training artifacts.",
     )
+    parser.add_argument(
+        "--merge-and-save",
+        type=Path,
+        default=None,
+        help="Optional output path to save merged full model weights after training.",
+    )
     parser.add_argument("--seed", type=int, default=3407, help="Random seed.")
     parser.add_argument("--learning-rate", type=float, default=2e-4, help="Learning rate.")
     parser.add_argument("--weight-decay", type=float, default=0.01, help="Weight decay.")
@@ -189,6 +195,17 @@ def save_artifacts(args, model, tokenizer, extra_metadata: dict | None = None) -
     (output_dir / "run_config.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
 
+def merge_and_save_model(model, tokenizer, merge_output_dir: Path) -> None:
+    if not hasattr(model, "merge_and_unload"):
+        raise ValueError("Model does not support merge_and_unload for merged export.")
+
+    merge_output_dir.mkdir(parents=True, exist_ok=True)
+    merged_model = model.merge_and_unload()
+    merged_model.save_pretrained(str(merge_output_dir), safe_serialization=True)
+    if tokenizer is not None and hasattr(tokenizer, "save_pretrained"):
+        tokenizer.save_pretrained(str(merge_output_dir))
+
+
 def main(argv=None) -> int:
     try:
         args = parse_args(argv)
@@ -198,6 +215,8 @@ def main(argv=None) -> int:
         trainer = create_trainer(args, model, tokenizer, dataset_texts)
         trainer.train()
         save_artifacts(args, model, tokenizer, extra_metadata={"train_rows": len(rows)})
+        if args.merge_and_save:
+            merge_and_save_model(model, tokenizer, args.merge_and_save)
         return 0
     except (FileNotFoundError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
