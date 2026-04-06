@@ -42,3 +42,18 @@ def test_compute_training_schedule_rejects_invalid_inputs():
             target_epochs=1.0,
             warmup_ratio=0.03,
         )
+
+
+def test_compute_training_schedule_matches_notebook_global_batch_8():
+    schedule = compute_training_schedule(
+        num_examples=17796,
+        per_device_train_batch_size=1,
+        gradient_accumulation_steps=8,
+        world_size=1,
+        target_epochs=1.0,
+        warmup_ratio=0.03,
+    )
+    assert schedule["global_batch"] == 8
+    assert schedule["steps_per_epoch"] == 2225
+    assert schedule["max_steps"] == 2225
+    assert schedule["warmup_steps"] == 66

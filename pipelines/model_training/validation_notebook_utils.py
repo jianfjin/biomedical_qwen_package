@@ -20,7 +20,9 @@ def build_trial_prompt(row: dict) -> str:
         f"Disease: {row.get('disease', '')}\n"
         f"Intervention: {row.get('intervention', '')}\n"
         f"Summary: {row.get('summary', '')}\n\n"
-        'Return JSON with fields: {"label": 0|1, "score": 0..1, "rationale": "..."}'
+        "Return ONLY one valid JSON object with exactly these keys:\n"
+        '{"label": 0, "score": 0.0, "rationale": "short justification"}\n'
+        "Constraints: label must be integer 0 or 1; score must be a float between 0 and 1."
     )
 
 
